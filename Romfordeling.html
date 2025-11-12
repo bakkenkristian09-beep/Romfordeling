@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skrap for å se hvem du deler rom med</title>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #1a1a2e, #0f0f1a);
+      color: white;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 20px;
+      text-shadow: 0 0 10px #ff4d6d;
+    }
+    canvas {
+      border-radius: 12px;
+      cursor: crosshair;
+      box-shadow: 0 0 20px rgba(255,255,255,0.1);
+    }
+    .card {
+      position: relative;
+      width: 320px;
+      height: 180px;
+      background: #2e2e3e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .hidden-text {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <h1>🪄 Skrap for å se hvem du deler rom med</h1>
+  <div class="card" id="card">
+    <div class="hidden-text" id="result"></div>
+    <canvas id="scratch"></canvas>
+  </div>
+
+  <script>
+    const lodds = [
+      "Evy Sov 1 (Penthouse)",
+      "Borgestad + Stian Sov 2 (Penthouse)",
+      "Tång + Olavson Sofa (Penthouse)",
+      "Rings + Bakken Sov 1 (Leilighet m balkong)",
+      "Johannes + Jeff Sofa 1 (Leilighet m balkong)",
+      "Kåsa + Botan Sov 2 (Leilighet m balkong)",
+      "Elias + Seb Sofa 2 (Leilighet m balkong)",
+      "Kallåk + Fossling Sov 1 (Leilighet Deluxe)",
+      "Stølan Sofa 1 (Leilighet Deluxe)",
+      "Hauk + Usterud Sov 2 (Leilighet Deluxe)",
+      "Basma + Zuheb Sofa 2 (Leilighet Deluxe)"
+    ];
+
+    const random = lodds[Math.floor(Math.random() * lodds.length)];
+    document.getElementById('result').innerText = random;
+
+    const canvas = document.getElementById('scratch');
+    const ctx = canvas.getContext('2d');
+    const card = document.getElementById('card');
+
+    function resizeCanvas() {
+      canvas.width = card.offsetWidth;
+      canvas.height = card.offsetHeight;
+      const gradient = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+      gradient.addColorStop(0, '#aaaaaa');
+      gradient.addColorStop(1, '#777777');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'destination-out';
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    let drawing = false;
+    function scratch(e) {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+      ctx.beginPath();
+      ctx.arc(x, y, 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    canvas.addEventListener('mousedown', () => drawing = true);
+    canvas.addEventListener('mouseup', () => drawing = false);
+    canvas.addEventListener('mousemove', scratch);
+    canvas.addEventListener('touchstart', () => drawing = true);
+    canvas.addEventListener('touchend', () => drawing = false);
+    canvas.addEventListener('touchmove', scratch);
+
+    function checkReveal() {
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let transparent = 0;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] === 0) transparent++;
+      }
+      if (transparent / (canvas.width * canvas.height) > 0.5) {
+        canvas.remove();
+        confetti();
+      }
+    }
+    setInterval(checkReveal, 500);
+
+    function confetti() {
+      const count = 150;
+      for (let i = 0; i < count; i++) {
+        const conf = document.createElement('div');
+        conf.style.position = 'fixed';
+        conf.style.left = Math.random() * 100 + '%';
+        conf.style.top = '-10px';
+        conf.style.width = '6px';
+        conf.style.height = '10px';
+        conf.style.background = `hsl(${Math.random()*360},100%,50%)`;
+        conf.style.opacity = 0.9;
+        conf.style.transform = `rotate(${Math.random()*360}deg)`;
+        conf.style.transition = 'transform 3s linear, top 3s ease-in';
+        document.body.appendChild(conf);
+        setTimeout(() => {
+          conf.style.top = '100%';
+          conf.style.transform = `rotate(${Math.random()*360}deg)`;
+        }, 50);
+        setTimeout(() => conf.remove(), 3000);
+      }
+    }
+  </script>
+</body>
+</html>
